@@ -31,8 +31,9 @@ constexpr uint32_t SENSOR_SAMPLE_INTERVAL_MS = 50;
 constexpr int16_t MOVEMENT_DELTA_THRESHOLD = 180;
 constexpr uint32_t MOVEMENT_COOLDOWN_MS = 2000;
 
-// Trava anti-fraude: 5 segundos continuos fora da cama
+// Trava anti-fraude: 5s continuos fora da cama + vigilancia de 2 min apos desligar
 constexpr uint32_t EXIT_CONFIRMATION_MS = 5000;
+constexpr uint32_t RELAPSE_GUARD_MS = 120000UL; // 2 minutos vigiando retorno a cama apos DISMISSED
 
 // Monitoramento de sono e retencao FIFO
 constexpr uint8_t TIMELINE_BUCKET_MINUTES = 15;
@@ -40,8 +41,8 @@ constexpr uint8_t MAX_TIMELINE_POINTS = 96; // 24h / 15min
 constexpr uint8_t MAX_HISTORY_DAYS = 7;     // Retencao FIFO de 7 dias
 
 // Credenciais Wi-Fi opcionais (deixe vazio para subir direto em modo AP)
-constexpr const char* WIFI_SSID = "OS GUARDIÕES DA GALAXIA";
-constexpr const char* WIFI_PASSWORD = "eunaosei2";
+constexpr const char* WIFI_SSID = "";
+constexpr const char* WIFI_PASSWORD = "";
 constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 10000;
 
 // Modo Access Point fallback (acessivel sem roteador)

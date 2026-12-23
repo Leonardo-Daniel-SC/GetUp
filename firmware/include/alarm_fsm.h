@@ -63,6 +63,8 @@ public:
   bool isBuzzerActive() const { return buzzerActive_; }
   uint32_t exitElapsedMs(uint32_t nowMs) const;
   uint32_t exitRemainingMs(uint32_t nowMs) const;
+  uint32_t relapseElapsedMs(uint32_t nowMs) const;
+  uint32_t relapseRemainingMs(uint32_t nowMs) const;
   uint16_t falseExitAttempts() const { return falseExitAttempts_; }
   uint32_t lastRingDurationSec() const { return lastRingDurationSec_; }
   const char* lastTriggeredAt() const { return lastTriggeredAt_; }
@@ -82,6 +84,7 @@ private:
   uint32_t stateEnteredMs_;
   uint32_t exitStartMs_;
   uint32_t ringStartMs_;
+  uint32_t dismissedAtMs_;
   uint32_t lastBuzzerToggleMs_;
   bool buzzerOutputOn_;
   bool buzzerActive_;

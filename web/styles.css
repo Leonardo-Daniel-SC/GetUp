@@ -272,6 +272,32 @@ h2 {
   color: var(--muted);
 }
 
+.guard-panel {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.34);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.guard-panel-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+  color: #bbf7d0;
+  font-variant-numeric: tabular-nums;
+}
+
+.guard-fill {
+  background: linear-gradient(90deg, var(--accent), var(--success));
+}
+
+.guard-panel small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
 .telemetry-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

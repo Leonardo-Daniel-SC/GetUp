@@ -11,6 +11,7 @@ AlarmFSM::AlarmFSM()
       stateEnteredMs_(0),
       exitStartMs_(0),
       ringStartMs_(0),
+      dismissedAtMs_(0),
       lastBuzzerToggleMs_(0),
       buzzerOutputOn_(false),
       buzzerActive_(false),
@@ -39,6 +40,7 @@ void AlarmFSM::begin(uint32_t nowMs) {
   stateEnteredMs_ = nowMs;
   exitStartMs_ = 0;
   ringStartMs_ = 0;
+  dismissedAtMs_ = 0;
   lastBuzzerToggleMs_ = nowMs;
 }
 
@@ -78,6 +80,27 @@ uint32_t AlarmFSM::exitRemainingMs(uint32_t nowMs) const {
     return 0;
   }
   return GetUpConfig::EXIT_CONFIRMATION_MS - elapsed;
+}
+
+uint32_t AlarmFSM::relapseElapsedMs(uint32_t nowMs) const {
+  if (state_ != AlarmState::DISMISSED) {
+    return 0;
+  }
+  const uint32_t elapsed = nowMs - dismissedAtMs_;
+  return (elapsed > GetUpConfig::RELAPSE_GUARD_MS)
+             ? GetUpConfig::RELAPSE_GUARD_MS
+             : elapsed;
+}
+
+uint32_t AlarmFSM::relapseRemainingMs(uint32_t nowMs) const {
+  if (state_ != AlarmState::DISMISSED) {
+    return 0;
+  }
+  const uint32_t elapsed = nowMs - dismissedAtMs_;
+  if (elapsed >= GetUpConfig::RELAPSE_GUARD_MS) {
+    return 0;
+  }
+  return GetUpConfig::RELAPSE_GUARD_MS - elapsed;
 }
 
 void AlarmFSM::resetDailyCounters() {
@@ -129,6 +152,10 @@ void AlarmFSM::transitionTo(AlarmState nextState, uint32_t nowMs) {
     exitStartMs_ = nowMs;
     lastBuzzerToggleMs_ = nowMs;
     setBuzzerOutput(true, GetUpConfig::BUZZER_FREQ_EXIT_HZ);
+  } else if (nextState == AlarmState::DISMISSED) {
+    buzzerActive_ = false;
+    dismissedAtMs_ = nowMs;
+    setBuzzerOutput(false, 0);
   } else {
     buzzerActive_ = false;
     setBuzzerOutput(false, 0);
@@ -180,19 +207,15 @@ AlarmEvent AlarmFSM::onConfigChanged(const TimeSnapshot& nowTime,
       transitionTo(AlarmState::IDLE, nowMs);
       return AlarmEvent::DISARMED;
     }
-  } else if (state_ == AlarmState::IDLE || state_ == AlarmState::DISMISSED) {
+  } else if (state_ == AlarmState::IDLE) {
     if (isScheduleMatchToday(nowTime, config)) {
       transitionTo(AlarmState::ARMED, nowMs);
       return AlarmEvent::ARMED;
     }
-    if (state_ == AlarmState::DISMISSED) {
-      transitionTo(AlarmState::IDLE, nowMs);
-      return AlarmEvent::DISARMED;
-    }
   }
 
-  // Em RINGING ou EXIT_CONFIRMATION, a trava anti-fraude de 5s permanece ativa
-  // mesmo se configuracoes forem alteradas (sem soneca/atalho de desligamento).
+  // Em RINGING, EXIT_CONFIRMATION ou DISMISSED (vigilancia de 2 min), o ciclo
+  // anti-fraude permanece ativo mesmo se configuracoes forem alteradas.
   return AlarmEvent::NONE;
 }
 
@@ -267,8 +290,16 @@ AlarmEvent AlarmFSM::update(const TimeSnapshot& nowTime,
       break;
 
     case AlarmState::DISMISSED:
-      // Apos virar o minuto ou data, retorna a IDLE para agendamento do proximo alarme
-      if (!isExactAlarmMinute(nowTime, config) || !wasAlreadyHandledThisMinute(nowTime)) {
+      if (bedOccupied) {
+        // Voltou a cama dentro dos 2 minutos: zera timer e toca novamente
+        falseExitAttempts_++;
+        dismissedAtMs_ = 0;
+        exitStartMs_ = 0;
+        transitionTo(AlarmState::RINGING, nowMs);
+        event = AlarmEvent::RETURNED_BEFORE_CONFIRM;
+      } else if ((nowMs - dismissedAtMs_) >= GetUpConfig::RELAPSE_GUARD_MS) {
+        // 2 minutos continuos fora da cama concluidos: encerra o loop anti-fraude
+        dismissedAtMs_ = 0;
         transitionTo(AlarmState::IDLE, nowMs);
       }
       break;

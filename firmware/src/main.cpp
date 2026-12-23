@@ -164,6 +164,10 @@ void handleGetStatus() {
   json += String(alarmFsm.exitRemainingMs(nowMs));
   json += ",\"exitRequiredMs\":";
   json += String(GetUpConfig::EXIT_CONFIRMATION_MS);
+  json += ",\"relapseRemainingMs\":";
+  json += String(alarmFsm.relapseRemainingMs(nowMs));
+  json += ",\"relapseRequiredMs\":";
+  json += String(GetUpConfig::RELAPSE_GUARD_MS);
   json += ",\"falseExitAttempts\":";
   json += String(alarmFsm.falseExitAttempts());
   json += ",\"buzzerActive\":";
@@ -520,7 +524,7 @@ void loop() {
   // 6) Telemetria serial compacta a cada 2s (util no Serial Monitor / Wokwi)
   if ((nowMs - lastTelemetryMs) >= 2000UL) {
     lastTelemetryMs = nowMs;
-    Serial.printf("[%s] FSM=%-17s | buz=%d | raw=%4u filt=%4u occ=%d | exit=%lums/5000ms | cache=r%lu\n",
+    Serial.printf("[%s] FSM=%-17s | buz=%d | raw=%4u filt=%4u occ=%d | exit=%lums/5000ms | guard=%lus | cache=r%lu\n",
                   nowTime.timeStr,
                   alarmFsm.stateName(),
                   alarmFsm.isBuzzerActive() ? 1 : 0,
@@ -528,6 +532,7 @@ void loop() {
                   reading.filtered,
                   reading.occupied ? 1 : 0,
                   static_cast<unsigned long>(alarmFsm.exitElapsedMs(nowMs)),
+                  static_cast<unsigned long>(alarmFsm.relapseRemainingMs(nowMs) / 1000UL),
                   static_cast<unsigned long>(cacheManager.revision()));
   }
 }

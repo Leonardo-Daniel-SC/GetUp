@@ -224,6 +224,7 @@ void SleepTracker::recordAlarmEvent(AlarmEvent event,
       break;
 
     case AlarmEvent::RETURNED_BEFORE_CONFIRM:
+      summary_.alarmDismissedAt[0] = '\0';
       summary_.falseExitAttempts = fsm.falseExitAttempts();
       break;
 

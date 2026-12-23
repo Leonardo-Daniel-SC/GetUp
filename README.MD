@@ -9,7 +9,7 @@ Protótipo pessoal de despertador inteligente baseado em **ESP32**, **buzzer pas
 ## Visão Geral e Decisões da v1.0
 
 * **Objetivo:** Protótipo de portfólio de engenharia embarcada + interface Web mobile local.
-* **Despertar anti-fraude:** O alarme só encerra após **5 segundos contínuos** de ausência de pressão no sensor. Retornar à cama antes desse tempo zera o contador, registra tentativa falsa e mantém o buzzer ativo.
+* **Despertar anti-fraude:** O alarme só encerra após **5 segundos contínuos** de ausência de pressão no sensor. Retornar à cama antes desse tempo zera o contador, registra tentativa falsa e mantém o buzzer ativo. Após entrar em `DISMISSED`, inicia uma **vigilância de 2 minutos**: se a cama voltar a ser ocupada nesse período, o alarme toca novamente e o timer de 2 minutos reinicia ao sair por mais 5 s.
 * **Não toca sem ninguém na cama:** Se no minuto exato do alarme a cama estiver livre, o buzzer não dispara e o minuto é marcado como tratado (`ARMED → IDLE`).
 * **Sem soneca ou botão físico:** Decisão intencional da v1.0 para reduzir complexidade de hardware e manter o foco no gatilho do sensor (ver [ADR-001](docs/adr-001-sem-soneca-e-botao.md)).
 * **Cache diário com invalidação imediata:** As informações do dia ficam em cache local (**LittleFS** + espelho da configuração em **NVS/Preferences**) e são renovadas imediatamente ao salvar alterações via HTTP (alvo `< 2 s`).
@@ -47,14 +47,16 @@ Protótipo pessoal de despertador inteligente baseado em **ESP32**, **buzzer pas
   └────────────────────────── (não toca)                          (retorno  │   v
   ^                                                                < 5 s)   [EXIT_CONFIRMATION]
   │                                                                         │
-  └────────(virada de minuto/dia)──────── [DISMISSED] <──(5 s fora)─────────┘
+  └────────(2 min fora)────────────────── [DISMISSED] <──(5 s fora)─────────┘
+                                               │
+                                (retorno < 2 min: reseta timer) ──> [RINGING]
 ```
 
 * **`IDLE`:** Alarme desativado ou aguardando um próximo dia/horário válido.
 * **`ARMED`:** Alarme agendado para hoje; aguardando o minuto exato.
 * **`RINGING`:** Minuto atingido com cama ocupada; buzzer ativo (`2000 Hz`).
 * **`EXIT_CONFIRMATION`:** Ausência de pressão detectada; contando `5000 ms` contínuos fora da cama (mantém buzzer em `2000 Hz`).
-* **`DISMISSED`:** 5 s contínuos confirmados; buzzer desligado e resumo matinal consolidado no histórico FIFO.
+* **`DISMISSED`:** 5 s contínuos confirmados; buzzer desligado por uma janela de **2 minutos** (`120000 ms`). Se a cama for ocupada antes do fim, volta a `RINGING` e reinicia os 2 min após nova confirmação de saída; se permanecer livre por 2 min, encerra em `IDLE`.
 
 ---
 

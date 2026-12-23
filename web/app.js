@@ -4,12 +4,13 @@
   const POLL_MS = 1500;
   const FULL_SYNC_EVERY = 4; // /api/cache e /api/history a cada ~6s ou apos salvar
   const EXIT_REQUIRED_MS = 5000;
+  const RELAPSE_REQUIRED_MS = 120000;
   const STATE_DESCRIPTIONS = {
     IDLE: "Alarme desativado ou aguardando um dia/horário válido.",
     ARMED: "Alarme armado para hoje. Aguardando o minuto exato.",
     RINGING: "Buzzer ativo! Saia da cama para iniciar a confirmação de 5s.",
     EXIT_CONFIRMATION: "Contando 5 segundos contínuos fora da cama. Voltar zera o contador.",
-    DISMISSED: "Despertar confirmado! Buzzer desligado e resumo matinal salvo."
+    DISMISSED: "Despertar confirmado! Vigiando por 2 min caso você volte para a cama."
   };
 
   let apiBase = localStorage.getItem("getup_api_base") || "";
@@ -267,6 +268,21 @@
       el("exitProgressBar").setAttribute("aria-valuenow", (elapsed / 1000).toFixed(1));
     } else {
       exitPanel.classList.add("hidden");
+    }
+
+    const guardPanel = el("guardPanel");
+    if (st === "DISMISSED" && (status.relapseRemainingMs ?? 0) > 0) {
+      guardPanel.classList.remove("hidden");
+      const req = status.relapseRequiredMs || RELAPSE_REQUIRED_MS;
+      const rem = Math.min(req, Math.max(0, status.relapseRemainingMs || 0));
+      const remSec = Math.ceil(rem / 1000);
+      const mm = pad2(Math.floor(remSec / 60));
+      const ss = pad2(remSec % 60);
+      el("guardTimerText").textContent = `${mm}:${ss}`;
+      el("guardProgressFill").style.width = `${((rem / req) * 100).toFixed(1)}%`;
+      el("guardProgressBar").setAttribute("aria-valuenow", String(remSec));
+    } else {
+      guardPanel.classList.add("hidden");
     }
   }
 

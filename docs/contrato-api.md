@@ -17,7 +17,7 @@ Todas as respostas JSON usam `Content-Type: application/json; charset=utf-8` e i
 | `ARMED` | Alarme ativo e agendado para hoje; aguardando o minuto exato. |
 | `RINGING` | Minuto atingido; buzzer ativo aguardando ausência de pressão no sensor. |
 | `EXIT_CONFIRMATION` | Ausência de pressão detectada; contando **5.000 ms contínuos** fora da cama. Se houver retorno antes de 5 s, o contador é zerado e retorna para `RINGING`. |
-| `DISMISSED` | 5 segundos contínuos fora da cama confirmados; buzzer desligado e resumo matinal consolidado. |
+| `DISMISSED` | 5 segundos contínuos fora da cama confirmados; buzzer desligado por uma janela de vigilância de **2 minutos (`120.000 ms`)**. Se a cama for ocupada antes do fim, volta para `RINGING` e o timer de 2 min reinicia após nova saída de 5 s; ao completar 2 min livre, encerra em `IDLE`. |
 
 > **Nota v1.0:** Não existem endpoints de soneca (`/snooze`) nem disparo de botão físico nesta versão.
 
@@ -55,6 +55,8 @@ Retorna estado atual da máquina de estados, contador de saída da cama, leitura
   "exitElapsedMs": 2840,
   "exitRemainingMs": 2160,
   "exitRequiredMs": 5000,
+  "relapseRemainingMs": 0,
+  "relapseRequiredMs": 120000,
   "falseExitAttempts": 1,
   "buzzerActive": true,
   "sensor": {

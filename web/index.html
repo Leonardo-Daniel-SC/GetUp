@@ -63,6 +63,17 @@
           <small>Retornar à cama antes de 5s zera o contador e mantém o buzzer ativo.</small>
         </div>
 
+        <div class="guard-panel hidden" id="guardPanel">
+          <div class="guard-panel-top">
+            <strong>Vigilância anti-retorno (2 min)</strong>
+            <span id="guardTimerText">02:00</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120" id="guardProgressBar">
+            <div class="progress-fill guard-fill" id="guardProgressFill"></div>
+          </div>
+          <small>Se a cama for ocupada antes do fim dos 2 min, o alarme volta a tocar e o timer reinicia.</small>
+        </div>
+
         <div class="telemetry-row">
           <div class="mini-stat">
             <span>Sensor</span>
