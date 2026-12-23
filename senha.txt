@@ -1,0 +1,2 @@
+constexpr const char* WIFI_SSID = "OS GUARDIÕES DA GALAXIA";
+constexpr const char* WIFI_PASSWORD = "eunaosei2";

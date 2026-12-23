@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "author": "Fabio Henrique Cabrini",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-breadboard-half",
+      "id": "bb2",
+      "top": 199.1,
+      "left": -754.7,
+      "rotate": 270,
+      "attrs": {}
+    },
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 273.5, "left": -715.4, "attrs": {} },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz2",
+      "top": 165.6,
+      "left": -583.8,
+      "attrs": { "volume": "1.0", "mode": "smooth" }
+    },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": 133.1, "left": -777.8, "attrs": {} }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "pot1:GND", "bb2:3t.e", "black", [ "v67.2", "h153.6", "v153.6" ] ],
+    [ "pot1:VCC", "bb2:2t.e", "red", [ "v57.6", "h143.2", "v172.8" ] ],
+    [ "esp:3V3", "bb2:2t.d", "", [ "$bb" ] ],
+    [ "esp:GND.1", "bb2:3t.d", "", [ "$bb" ] ],
+    [ "esp:D15", "bb2:4t.d", "", [ "$bb" ] ],
+    [ "esp:D2", "bb2:5t.d", "", [ "$bb" ] ],
+    [ "esp:D4", "bb2:6t.d", "", [ "$bb" ] ],
+    [ "esp:RX2", "bb2:7t.d", "", [ "$bb" ] ],
+    [ "esp:TX2", "bb2:8t.d", "", [ "$bb" ] ],
+    [ "esp:D5", "bb2:9t.d", "", [ "$bb" ] ],
+    [ "esp:D18", "bb2:10t.d", "", [ "$bb" ] ],
+    [ "esp:D19", "bb2:11t.d", "", [ "$bb" ] ],
+    [ "esp:D21", "bb2:12t.d", "", [ "$bb" ] ],
+    [ "esp:RX0", "bb2:13t.d", "", [ "$bb" ] ],
+    [ "esp:TX0", "bb2:14t.d", "", [ "$bb" ] ],
+    [ "esp:D22", "bb2:15t.d", "", [ "$bb" ] ],
+    [ "esp:D23", "bb2:16t.d", "", [ "$bb" ] ],
+    [ "bz2:1", "esp:GND.1", "black", [] ],
+    [ "bz2:2", "esp:D23", "purple", [] ],
+    [ "pot1:SIG", "esp:D34", "green", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}

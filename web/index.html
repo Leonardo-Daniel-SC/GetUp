@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <title>GetUp v1.0 — Despertador Inteligente</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="brand">GetUp <span class="version">v1.0</span></div>
+        <div class="subtitle" id="currentDateLabel">Conectando...</div>
+      </div>
+      <div class="clock-box">
+        <div class="clock" id="currentTimeLabel">--:--:--</div>
+        <div class="conn-pill" id="connPill">Local</div>
+      </div>
+    </header>
+
+    <div class="demo-banner hidden" id="demoBanner">
+      <div>
+        <strong>Modo simulação local</strong>
+        <span id="demoBannerMsg">ESP32 não detectado neste endereço. Informe o IP local (no Wokwi: http://localhost:8180).</span>
+      </div>
+      <form class="ip-form" id="apiBaseForm">
+        <input type="text" id="apiBaseInput" placeholder="http://localhost:8180" inputmode="url" aria-label="Endereço do ESP32">
+        <button type="submit" class="btn btn-secondary btn-sm">Conectar</button>
+      </form>
+    </div>
+
+    <main class="grid">
+      <!-- Status da Máquina de Estados -->
+      <section class="card status-card" aria-label="Status do alarme">
+        <div class="status-header">
+          <div>
+            <span class="eyebrow">Estado da FSM</span>
+            <div class="state-row">
+              <span class="state-badge state-IDLE" id="fsmBadge">IDLE</span>
+              <span class="bed-indicator" id="bedIndicator">Cama: --</span>
+            </div>
+          </div>
+          <div class="cache-meta">
+            <span id="cacheRevLabel">Cache rev #0</span>
+            <span id="cacheLatencyLabel">-- ms</span>
+          </div>
+        </div>
+
+        <p class="status-desc" id="fsmDescription">
+          Alarme sem soneca e sem botão físico: encerra somente após 5 segundos contínuos fora da cama.
+        </p>
+
+        <div class="exit-panel hidden" id="exitPanel">
+          <div class="exit-panel-top">
+            <strong>Confirmação de saída da cama</strong>
+            <span id="exitTimerText">0.0s / 5.0s</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="exitProgressBar">
+            <div class="progress-fill" id="exitProgressFill"></div>
+          </div>
+          <small>Retornar à cama antes de 5s zera o contador e mantém o buzzer ativo.</small>
+        </div>
+
+        <div class="telemetry-row">
+          <div class="mini-stat">
+            <span>Sensor</span>
+            <strong id="sensorValueLabel">--</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Retornos &lt; 5s</span>
+            <strong id="falseExitLabel">0</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Buzzer</span>
+            <strong id="buzzerLabel">Desligado</strong>
+          </div>
+          <div class="mini-stat">
+            <span>Retenção</span>
+            <strong id="historyCountLabel">0 / 7d</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Configuração do Alarme e Dias -->
+      <section class="card" aria-label="Configuração do alarme">
+        <div class="card-head">
+          <div>
+            <h2>Alarme</h2>
+            <p class="card-hint">Sem soneca • trava anti-fraude de 5s</p>
+          </div>
+          <label class="switch" aria-label="Ativar ou desativar alarme">
+            <input type="checkbox" id="alarmEnabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <form id="alarmForm" class="form-stack">
+          <label class="field">
+            <span>Horário do despertar</span>
+            <input type="time" id="alarmTime" value="07:00" required>
+          </label>
+
+          <div class="field">
+            <span>Dias da semana</span>
+            <div class="days-group" id="daysGroup" role="group" aria-label="Dias da semana">
+              <button type="button" class="day-chip" data-day="0" aria-pressed="false">D</button>
+              <button type="button" class="day-chip" data-day="1" aria-pressed="true">S</button>
+              <button type="button" class="day-chip" data-day="2" aria-pressed="true">T</button>
+              <button type="button" class="day-chip" data-day="3" aria-pressed="true">Q</button>
+              <button type="button" class="day-chip" data-day="4" aria-pressed="true">Q</button>
+              <button type="button" class="day-chip" data-day="5" aria-pressed="true">S</button>
+              <button type="button" class="day-chip" data-day="6" aria-pressed="false">S</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="saveAlarmBtn">Salvar alarme</button>
+        </form>
+      </section>
+
+      <!-- Janela de Monitoramento de Sono -->
+      <section class="card" aria-label="Janela de monitoramento de sono">
+        <div class="card-head">
+          <div>
+            <h2>Janela de sono</h2>
+            <p class="card-hint" id="windowHint">Suporta virada de meia-noite</p>
+          </div>
+          <span class="tag" id="overnightTag">Noturna</span>
+        </div>
+
+        <form id="windowForm" class="form-stack">
+          <div class="two-cols">
+            <label class="field">
+              <span>Início</span>
+              <input type="time" id="windowStart" value="23:00" required>
+            </label>
+            <label class="field">
+              <span>Fim</span>
+              <input type="time" id="windowEnd" value="07:30" required>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-secondary" id="saveWindowBtn">Salvar janela</button>
+        </form>
+      </section>
+
+      <!-- Resumo Matinal -->
+      <section class="card" aria-label="Resumo matinal">
+        <div class="card-head">
+          <div>
+            <h2>Resumo matinal</h2>
+            <p class="card-hint" id="summaryDateHint">Hoje</p>
+          </div>
+          <span class="tag" id="summaryStatusTag">pending</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="kpi">
+            <span>Tempo na cama</span>
+            <strong id="kpiTimeInBed">0h 00m</strong>
+          </div>
+          <div class="kpi">
+            <span>Movimentações</span>
+            <strong id="kpiMovements">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Saídas da cama</span>
+            <strong id="kpiOutOfBed">0</strong>
+          </div>
+          <div class="kpi">
+            <span>Tempo até desligar</span>
+            <strong id="kpiWakeLatency">--</strong>
+          </div>
+        </div>
+
+        <div class="summary-times">
+          <div><span>Disparo:</span> <strong id="kpiTriggeredAt">--</strong></div>
+          <div><span>Encerrado:</span> <strong id="kpiDismissedAt">--</strong></div>
+          <div><span>Retornos &lt; 5s:</span> <strong id="kpiFalseExits">0</strong></div>
+        </div>
+      </section>
+
+      <!-- Linha do Tempo -->
+      <section class="card card-wide" aria-label="Linha do tempo do sono">
+        <div class="card-head">
+          <div>
+            <h2>Linha do tempo</h2>
+            <p class="card-hint">Ocupação (%) e picos de movimentação em blocos de 15 min</p>
+          </div>
+          <div class="legend">
+            <span><i class="dot dot-occ"></i>Ocupação</span>
+            <span><i class="dot dot-mov"></i>Movimento</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="timelineChart">
+          <div class="chart-empty">Sem amostras ainda para a janela configurada.</div>
+        </div>
+      </section>
+
+      <!-- Histórico FIFO 7 dias + CSV -->
+      <section class="card card-wide" aria-label="Histórico e exportação CSV">
+        <div class="card-head">
+          <div>
+            <h2>Histórico (FIFO 7 dias)</h2>
+            <p class="card-hint">Os registros mais antigos são removidos automaticamente ao exceder 7 dias.</p>
+          </div>
+          <button type="button" class="btn btn-accent" id="downloadCsvBtn">Baixar CSV (7 dias)</button>
+        </div>
+
+        <div class="history-list" id="historyList">
+          <div class="history-empty">Nenhum dia arquivado ainda.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>GetUp v1.0 • ESP32 + Sensor FSR + Buzzer</span>
+      <span id="wifiFooterLabel">Aguardando rede...</span>
+    </footer>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
