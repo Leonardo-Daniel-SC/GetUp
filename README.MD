@@ -1,5 +1,7 @@
 # GetUp (v1.0)
 
+[![Abrir Página](https://img.shields.io/badge/Acessar_Página-GetUp-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://leonardo-daniel-sc.github.io/GetUp/web/)
+
 Protótipo pessoal de despertador inteligente baseado em **ESP32**, **buzzer passivo** e **sensor de pressão (FSR) sob o colchão**. A configuração e o acompanhamento matinal acontecem via **página Web mobile** (servida pelo próprio ESP32, local ou Vercel), com trava anti-fraude de **5 segundos contínuos fora da cama**, bloqueio automático de disparo quando a cama está vazia e monitoramento noturno de movimentação.
 
 ---
